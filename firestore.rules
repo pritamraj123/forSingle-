@@ -1,0 +1,532 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Default Deny Catch-All
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Global Security Primitives
+    // -------------------------------------------------------------------------
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isAdmin() {
+      return isEmailVerified() && (
+        request.auth.token.email == 'pritamrajsl21@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isRegisteredMember() {
+      return exists(/databases/$(database)/documents/users_public/$(request.auth.uid));
+    }
+
+    function isNotBanned() {
+      return isRegisteredMember() &&
+        get(/databases/$(database)/documents/users_public/$(request.auth.uid)).data.isBanned == false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Validation Blueprints
+    // -------------------------------------------------------------------------
+    function isValidUserPublic(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'nickname', 'gender', 'city', 'relationshipStatus',
+          'sadDialogue', 'avatarId', 'isBanned', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid', 'nickname', 'gender', 'city', 'relationshipStatus',
+          'sadDialogue', 'avatarId', 'isBanned', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.uid) &&
+        data.uid == userId &&
+        data.nickname is string && data.nickname.size() >= 2 && data.nickname.size() <= 32 &&
+        data.gender in ['Boy', 'Girl', 'Other'] &&
+        data.city is string && data.city.size() >= 2 && data.city.size() <= 48 &&
+        data.relationshipStatus in ['Single Forever', 'One-Sided Lover', 'Recently Single', 'Friendzoned'] &&
+        data.sadDialogue is string && data.sadDialogue.size() >= 3 && data.sadDialogue.size() <= 200 &&
+        isValidId(data.avatarId) && data.avatarId.size() <= 48 &&
+        data.isBanned is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidUserPrivate(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'email', 'fullName', 'age', 'acceptedGuidelines',
+          'role', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid', 'email', 'fullName', 'age', 'acceptedGuidelines',
+          'role', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.uid) &&
+        data.uid == userId &&
+        data.email is string && data.email.size() >= 5 && data.email.size() <= 160 &&
+        data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 80 &&
+        data.age is number && data.age >= 18 && data.age <= 110 &&
+        data.acceptedGuidelines == true &&
+        data.role in ['member', 'admin'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidStats(data) {
+      return data.keys().hasAll([
+          'totalSingles', 'boysInPain', 'girlsInPain', 'waitingForLove',
+          'totalPosts', 'totalConfessions', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'totalSingles', 'boysInPain', 'girlsInPain', 'waitingForLove',
+          'totalPosts', 'totalConfessions', 'updatedAt'
+        ]) &&
+        data.totalSingles is int && data.totalSingles >= 0 &&
+        data.boysInPain is int && data.boysInPain >= 0 &&
+        data.girlsInPain is int && data.girlsInPain >= 0 &&
+        data.waitingForLove is int && data.waitingForLove >= 0 &&
+        data.totalPosts is int && data.totalPosts >= 0 &&
+        data.totalConfessions is int && data.totalConfessions >= 0 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPost(data) {
+      return data.keys().hasAll([
+          'authorId', 'authorNickname', 'authorCity', 'authorStatus',
+          'authorAvatarId', 'category', 'content', 'likeCount', 'cryCount',
+          'laughCount', 'commentCount', 'popularityScore', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'authorId', 'authorNickname', 'authorCity', 'authorStatus',
+          'authorAvatarId', 'category', 'content', 'likeCount', 'cryCount',
+          'laughCount', 'commentCount', 'popularityScore', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.authorId) &&
+        data.authorNickname is string && data.authorNickname.size() >= 2 && data.authorNickname.size() <= 32 &&
+        data.authorCity is string && data.authorCity.size() >= 2 && data.authorCity.size() <= 48 &&
+        data.authorStatus in ['Single Forever', 'One-Sided Lover', 'Recently Single', 'Friendzoned'] &&
+        isValidId(data.authorAvatarId) && data.authorAvatarId.size() <= 48 &&
+        data.category in ['boys_dard', 'girls_dard', 'one_sided', 'friendzone', 'forever_single'] &&
+        data.content is string && data.content.size() >= 5 && data.content.size() <= 600 &&
+        data.likeCount is int && data.likeCount >= 0 &&
+        data.cryCount is int && data.cryCount >= 0 &&
+        data.laughCount is int && data.laughCount >= 0 &&
+        data.commentCount is int && data.commentCount >= 0 &&
+        data.popularityScore is int && data.popularityScore >= 0 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidReaction(data) {
+      return data.keys().hasAll(['userId', 'type', 'createdAt']) &&
+        data.keys().hasOnly(['userId', 'type', 'createdAt']) &&
+        isValidId(data.userId) &&
+        data.type in ['like', 'cry', 'laugh'] &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidComment(data, postId) {
+      return data.keys().hasAll([
+          'postId', 'authorId', 'authorNickname', 'authorAvatarId',
+          'authorCity', 'content', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'postId', 'authorId', 'authorNickname', 'authorAvatarId',
+          'authorCity', 'content', 'createdAt'
+        ]) &&
+        isValidId(data.postId) && data.postId == postId &&
+        isValidId(data.authorId) &&
+        data.authorNickname is string && data.authorNickname.size() >= 2 && data.authorNickname.size() <= 32 &&
+        isValidId(data.authorAvatarId) && data.authorAvatarId.size() <= 48 &&
+        data.authorCity is string && data.authorCity.size() >= 2 && data.authorCity.size() <= 48 &&
+        data.content is string && data.content.size() >= 1 && data.content.size() <= 300 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidConfession(data) {
+      return data.keys().hasAll([
+          'moodTag', 'content', 'likeCount', 'cryCount',
+          'laughCount', 'popularityScore', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'moodTag', 'content', 'likeCount', 'cryCount',
+          'laughCount', 'popularityScore', 'createdAt'
+        ]) &&
+        data.moodTag in [
+          'Late Night Overthinking', 'Seen-Zone Trauma', 'Shaadi Pressure',
+          'Clown Moment', 'Chai & Cope'
+        ] &&
+        data.content is string && data.content.size() >= 5 && data.content.size() <= 500 &&
+        data.likeCount is int && data.likeCount >= 0 &&
+        data.cryCount is int && data.cryCount >= 0 &&
+        data.laughCount is int && data.laughCount >= 0 &&
+        data.popularityScore is int && data.popularityScore >= 0 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidConfessionAuthor(data, confessionId) {
+      return data.keys().hasAll(['confessionId', 'authorId', 'createdAt']) &&
+        data.keys().hasOnly(['confessionId', 'authorId', 'createdAt']) &&
+        isValidId(data.confessionId) && data.confessionId == confessionId &&
+        isValidId(data.authorId) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidReport(data) {
+      return data.keys().hasAll([
+          'reporterId', 'targetType', 'targetId', 'targetPreview',
+          'reason', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'reporterId', 'targetType', 'targetId', 'parentPostId',
+          'targetPreview', 'reason', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.reporterId) &&
+        data.targetType in ['post', 'comment', 'confession'] &&
+        isValidId(data.targetId) &&
+        (!('parentPostId' in data) || isValidId(data.parentPostId)) &&
+        data.targetPreview is string && data.targetPreview.size() >= 1 && data.targetPreview.size() <= 160 &&
+        data.reason is string && data.reason.size() >= 3 && data.reason.size() <= 250 &&
+        data.status in ['open', 'resolved', 'dismissed'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection Rules
+    // -------------------------------------------------------------------------
+
+    // Startup connectivity check doc
+    match /test/{docId} {
+      allow get: if docId == 'connection';
+    }
+
+    // Public non-PII profiles
+    match /users_public/{userId} {
+      allow get, list: if true;
+      allow create: if isEmailVerified() &&
+        isValidId(userId) &&
+        isOwner(userId) &&
+        isValidUserPublic(incoming(), userId) &&
+        incoming().isBanned == false &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        existsAfter(/databases/$(database)/documents/users_private/$(userId));
+      allow update: if isEmailVerified() &&
+        isValidId(userId) &&
+        isValidUserPublic(incoming(), userId) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          (
+            isOwner(userId) &&
+            existing().isBanned == false &&
+            incoming().isBanned == existing().isBanned &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'nickname', 'gender', 'city', 'relationshipStatus',
+              'sadDialogue', 'avatarId', 'updatedAt'
+            ])
+          ) ||
+          (
+            isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['isBanned', 'updatedAt'])
+          )
+        );
+      allow delete: if isAdmin();
+    }
+
+    // Strictly private PII and role records
+    match /users_private/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if isEmailVerified() &&
+        isValidId(userId) &&
+        isOwner(userId) &&
+        isValidUserPrivate(incoming(), userId) &&
+        incoming().email == request.auth.token.email &&
+        (incoming().role == 'member' || isAdmin()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isEmailVerified() &&
+        isValidId(userId) &&
+        isValidUserPrivate(incoming(), userId) &&
+        incoming().uid == existing().uid &&
+        incoming().email == existing().email &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          (
+            isOwner(userId) &&
+            incoming().role == existing().role &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'age', 'updatedAt'])
+          ) ||
+          (
+            isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['role', 'updatedAt'])
+          )
+        );
+      allow delete: if isAdmin();
+    }
+
+    // Global aggregate stats (/stats/global)
+    match /stats/{statId} {
+      allow get: if statId == 'global';
+      allow list: if false;
+      allow create: if statId == 'global' &&
+        isEmailVerified() &&
+        isValidStats(incoming()) &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            !exists(/databases/$(database)/documents/users_public/$(request.auth.uid)) &&
+            existsAfter(/databases/$(database)/documents/users_public/$(request.auth.uid)) &&
+            incoming().totalSingles == 1 &&
+            incoming().boysInPain <= 1 &&
+            incoming().girlsInPain <= 1 &&
+            incoming().waitingForLove <= 1 &&
+            incoming().totalPosts == 0 &&
+            incoming().totalConfessions == 0
+          )
+        );
+      allow update: if statId == 'global' &&
+        isEmailVerified() &&
+        isValidStats(incoming()) &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            incoming().totalSingles >= existing().totalSingles &&
+            incoming().totalSingles <= existing().totalSingles + 1 &&
+            incoming().boysInPain >= existing().boysInPain &&
+            incoming().boysInPain <= existing().boysInPain + 1 &&
+            incoming().girlsInPain >= existing().girlsInPain &&
+            incoming().girlsInPain <= existing().girlsInPain + 1 &&
+            incoming().waitingForLove >= existing().waitingForLove &&
+            incoming().waitingForLove <= existing().waitingForLove + 1 &&
+            incoming().totalPosts >= existing().totalPosts &&
+            incoming().totalPosts <= existing().totalPosts + 1 &&
+            incoming().totalConfessions >= existing().totalConfessions &&
+            incoming().totalConfessions <= existing().totalConfessions + 1 &&
+            (
+              (
+                incoming().totalSingles == existing().totalSingles + 1 &&
+                !exists(/databases/$(database)/documents/users_public/$(request.auth.uid)) &&
+                existsAfter(/databases/$(database)/documents/users_public/$(request.auth.uid))
+              ) ||
+              (incoming().totalPosts == existing().totalPosts + 1 && isNotBanned()) ||
+              (incoming().totalConfessions == existing().totalConfessions + 1 && isNotBanned())
+            )
+          )
+        );
+      allow delete: if false;
+    }
+
+    // Public Singles Wall posts
+    match /posts/{postId} {
+      allow get, list: if true;
+      allow create: if isEmailVerified() &&
+        isValidId(postId) &&
+        isValidPost(incoming()) &&
+        incoming().authorId == request.auth.uid &&
+        incoming().likeCount == 0 &&
+        incoming().cryCount == 0 &&
+        incoming().laughCount == 0 &&
+        incoming().commentCount == 0 &&
+        incoming().popularityScore == 0 &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isNotBanned();
+      allow update: if isEmailVerified() &&
+        isValidId(postId) &&
+        isValidPost(incoming()) &&
+        incoming().authorId == existing().authorId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            isOwner(existing().authorId) &&
+            isNotBanned() &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['content', 'category', 'updatedAt'])
+          ) ||
+          (
+            isNotBanned() &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'likeCount', 'cryCount', 'laughCount', 'commentCount', 'popularityScore', 'updatedAt'
+            ]) &&
+            incoming().likeCount >= existing().likeCount - 1 &&
+            incoming().likeCount <= existing().likeCount + 1 &&
+            incoming().cryCount >= existing().cryCount - 1 &&
+            incoming().cryCount <= existing().cryCount + 1 &&
+            incoming().laughCount >= existing().laughCount - 1 &&
+            incoming().laughCount <= existing().laughCount + 1 &&
+            incoming().commentCount >= existing().commentCount - 1 &&
+            incoming().commentCount <= existing().commentCount + 1 &&
+            incoming().popularityScore == incoming().likeCount + incoming().cryCount + incoming().laughCount
+          )
+        );
+      allow delete: if isEmailVerified() &&
+        isValidId(postId) &&
+        (isOwner(existing().authorId) || isAdmin());
+
+      match /reactions/{reactionId} {
+        allow get, list: if true;
+        allow create: if isEmailVerified() &&
+          isValidId(postId) &&
+          isValidId(reactionId) &&
+          isValidReaction(incoming()) &&
+          incoming().userId == request.auth.uid &&
+          reactionId == request.auth.uid + '_' + incoming().type &&
+          incoming().createdAt == request.time &&
+          exists(/databases/$(database)/documents/posts/$(postId)) &&
+          isNotBanned();
+        allow delete: if isEmailVerified() &&
+          isValidId(postId) &&
+          isValidId(reactionId) &&
+          (isOwner(existing().userId) || isAdmin());
+      }
+
+      match /comments/{commentId} {
+        allow get, list: if true;
+        allow create: if isEmailVerified() &&
+          isValidId(postId) &&
+          isValidId(commentId) &&
+          isValidComment(incoming(), postId) &&
+          incoming().authorId == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          exists(/databases/$(database)/documents/posts/$(postId)) &&
+          isNotBanned();
+        allow delete: if isEmailVerified() &&
+          isValidId(postId) &&
+          isValidId(commentId) &&
+          (isOwner(existing().authorId) || isAdmin());
+      }
+    }
+
+    // Anonymous confessions (zero author identity exposed publicly)
+    match /confessions/{confessionId} {
+      allow get, list: if true;
+      allow create: if isEmailVerified() &&
+        isValidId(confessionId) &&
+        isValidConfession(incoming()) &&
+        incoming().likeCount == 0 &&
+        incoming().cryCount == 0 &&
+        incoming().laughCount == 0 &&
+        incoming().popularityScore == 0 &&
+        incoming().createdAt == request.time &&
+        isNotBanned() &&
+        existsAfter(/databases/$(database)/documents/confession_authors/$(confessionId));
+      allow update: if isEmailVerified() &&
+        isValidId(confessionId) &&
+        isValidConfession(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        (
+          isAdmin() ||
+          (
+            isNotBanned() &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'likeCount', 'cryCount', 'laughCount', 'popularityScore'
+            ]) &&
+            incoming().likeCount >= existing().likeCount - 1 &&
+            incoming().likeCount <= existing().likeCount + 1 &&
+            incoming().cryCount >= existing().cryCount - 1 &&
+            incoming().cryCount <= existing().cryCount + 1 &&
+            incoming().laughCount >= existing().laughCount - 1 &&
+            incoming().laughCount <= existing().laughCount + 1 &&
+            incoming().popularityScore == incoming().likeCount + incoming().cryCount + incoming().laughCount
+          )
+        );
+      allow delete: if isAdmin();
+
+      match /reactions/{reactionId} {
+        allow get, list: if true;
+        allow create: if isEmailVerified() &&
+          isValidId(confessionId) &&
+          isValidId(reactionId) &&
+          isValidReaction(incoming()) &&
+          incoming().userId == request.auth.uid &&
+          reactionId == request.auth.uid + '_' + incoming().type &&
+          incoming().createdAt == request.time &&
+          exists(/databases/$(database)/documents/confessions/$(confessionId)) &&
+          isNotBanned();
+        allow delete: if isEmailVerified() &&
+          isValidId(confessionId) &&
+          isValidId(reactionId) &&
+          (isOwner(existing().userId) || isAdmin());
+      }
+    }
+
+    // Admin-only confession author accountability mapping
+    match /confession_authors/{confessionId} {
+      allow get, list: if isAdmin();
+      allow create: if isEmailVerified() &&
+        isValidId(confessionId) &&
+        isValidConfessionAuthor(incoming(), confessionId) &&
+        incoming().authorId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        isNotBanned() &&
+        existsAfter(/databases/$(database)/documents/confessions/$(confessionId));
+      allow delete: if isAdmin();
+    }
+
+    // Moderation reports
+    match /reports/{reportId} {
+      allow get: if isAdmin() || (isSignedIn() && existing().reporterId == request.auth.uid);
+      allow list: if isAdmin() || (isSignedIn() && resource.data.reporterId == request.auth.uid);
+      allow create: if isEmailVerified() &&
+        isValidId(reportId) &&
+        isValidReport(incoming()) &&
+        incoming().reporterId == request.auth.uid &&
+        incoming().status == 'open' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isNotBanned();
+      allow update: if isAdmin() &&
+        isValidId(reportId) &&
+        isValidReport(incoming()) &&
+        incoming().reporterId == existing().reporterId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if isAdmin();
+    }
+
+    // Admin membership records
+    match /admins/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isAdmin() &&
+        isValidId(userId) &&
+        incoming().keys().hasAll(['email', 'createdAt']) &&
+        incoming().keys().hasOnly(['email', 'createdAt']) &&
+        incoming().email is string && incoming().email.size() <= 160 &&
+        incoming().createdAt is timestamp;
+      allow delete: if isAdmin();
+    }
+  }
+}

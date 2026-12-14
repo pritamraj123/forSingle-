@@ -1,0 +1,8 @@
+{
+  "name": "Hey Bhagwan, Utha Le 😂",
+  "description": "Single hain, dukhi hain, par zinda hain! Welcome to the official adda of India's dukhi singles.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

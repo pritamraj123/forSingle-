@@ -1,0 +1,287 @@
+{
+  "entities": {
+    "UserPublicProfile": {
+      "title": "UserPublicProfile",
+      "description": "Publicly visible non-PII comedy profile of a registered 18+ member.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "nickname": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32
+        },
+        "gender": {
+          "type": "string",
+          "enum": ["Boy", "Girl", "Other"]
+        },
+        "city": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 48
+        },
+        "relationshipStatus": {
+          "type": "string",
+          "enum": ["Single Forever", "One-Sided Lover", "Recently Single", "Friendzoned"]
+        },
+        "sadDialogue": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "avatarId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 48,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "isBanned": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "nickname", "gender", "city", "relationshipStatus", "sadDialogue", "avatarId", "isBanned", "createdAt", "updatedAt"]
+    },
+    "UserPrivateProfile": {
+      "title": "UserPrivateProfile",
+      "description": "Strictly private PII and role record accessible only to the account owner and admins.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "age": {
+          "type": "number"
+        },
+        "acceptedGuidelines": {
+          "type": "boolean"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["member", "admin"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "fullName", "age", "acceptedGuidelines", "role", "createdAt", "updatedAt"]
+    },
+    "GlobalStats": {
+      "title": "GlobalStats",
+      "description": "Aggregate club statistics shown on the homepage and admin dashboard.",
+      "type": "object",
+      "properties": {
+        "totalSingles": { "type": "number" },
+        "boysInPain": { "type": "number" },
+        "girlsInPain": { "type": "number" },
+        "waitingForLove": { "type": "number" },
+        "totalPosts": { "type": "number" },
+        "totalConfessions": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["totalSingles", "boysInPain", "girlsInPain", "waitingForLove", "totalPosts", "totalConfessions", "updatedAt"]
+    },
+    "SinglesPost": {
+      "title": "SinglesPost",
+      "description": "Public funny single-life story posted on the Singles Wall.",
+      "type": "object",
+      "properties": {
+        "authorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorNickname": { "type": "string", "minLength": 2, "maxLength": 32 },
+        "authorCity": { "type": "string", "minLength": 2, "maxLength": 48 },
+        "authorStatus": {
+          "type": "string",
+          "enum": ["Single Forever", "One-Sided Lover", "Recently Single", "Friendzoned"]
+        },
+        "authorAvatarId": { "type": "string", "minLength": 1, "maxLength": 48 },
+        "category": {
+          "type": "string",
+          "enum": ["boys_dard", "girls_dard", "one_sided", "friendzone", "forever_single"]
+        },
+        "content": { "type": "string", "minLength": 5, "maxLength": 600 },
+        "likeCount": { "type": "number" },
+        "cryCount": { "type": "number" },
+        "laughCount": { "type": "number" },
+        "commentCount": { "type": "number" },
+        "popularityScore": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorId", "authorNickname", "authorCity", "authorStatus", "authorAvatarId", "category", "content", "likeCount", "cryCount", "laughCount", "commentCount", "popularityScore", "createdAt", "updatedAt"]
+    },
+    "PostReaction": {
+      "title": "PostReaction",
+      "description": "Per-user toggleable reaction on a Singles Wall post.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "type": { "type": "string", "enum": ["like", "cry", "laugh"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "type", "createdAt"]
+    },
+    "PostComment": {
+      "title": "PostComment",
+      "description": "Public comment on a Singles Wall post.",
+      "type": "object",
+      "properties": {
+        "postId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorNickname": { "type": "string", "minLength": 2, "maxLength": 32 },
+        "authorAvatarId": { "type": "string", "minLength": 1, "maxLength": 48 },
+        "authorCity": { "type": "string", "minLength": 2, "maxLength": 48 },
+        "content": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["postId", "authorId", "authorNickname", "authorAvatarId", "authorCity", "content", "createdAt"]
+    },
+    "AnonymousConfession": {
+      "title": "AnonymousConfession",
+      "description": "Publicly anonymous funny confession containing zero author identity fields.",
+      "type": "object",
+      "properties": {
+        "moodTag": {
+          "type": "string",
+          "enum": ["Late Night Overthinking", "Seen-Zone Trauma", "Shaadi Pressure", "Clown Moment", "Chai & Cope"]
+        },
+        "content": { "type": "string", "minLength": 5, "maxLength": 500 },
+        "likeCount": { "type": "number" },
+        "cryCount": { "type": "number" },
+        "laughCount": { "type": "number" },
+        "popularityScore": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["moodTag", "content", "likeCount", "cryCount", "laughCount", "popularityScore", "createdAt"]
+    },
+    "ConfessionAuthor": {
+      "title": "ConfessionAuthor",
+      "description": "Admin-only mapping of anonymous confessions to author UID for moderation.",
+      "type": "object",
+      "properties": {
+        "confessionId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["confessionId", "authorId", "createdAt"]
+    },
+    "ConfessionReaction": {
+      "title": "ConfessionReaction",
+      "description": "Per-user toggleable reaction on an anonymous confession.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "type": { "type": "string", "enum": ["like", "cry", "laugh"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "type", "createdAt"]
+    },
+    "ModerationReport": {
+      "title": "ModerationReport",
+      "description": "User-submitted report flagging inappropriate posts, comments, or confessions.",
+      "type": "object",
+      "properties": {
+        "reporterId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "targetType": { "type": "string", "enum": ["post", "comment", "confession"] },
+        "targetId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "parentPostId": { "type": "string", "maxLength": 128 },
+        "targetPreview": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "reason": { "type": "string", "minLength": 3, "maxLength": 250 },
+        "status": { "type": "string", "enum": ["open", "resolved", "dismissed"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["reporterId", "targetType", "targetId", "targetPreview", "reason", "status", "createdAt", "updatedAt"]
+    },
+    "AdminMember": {
+      "title": "AdminMember",
+      "description": "Admin role assignment document keyed by Firebase UID.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users_public/{userId}": {
+      "schema": { "$ref": "#/entities/UserPublicProfile" },
+      "description": "Public non-PII profile info for registered 18+ singles."
+    },
+    "/users_private/{userId}": {
+      "schema": { "$ref": "#/entities/UserPrivateProfile" },
+      "description": "Private PII (email, fullName, age) and role metadata, owner/admin only."
+    },
+    "/stats/{statId}": {
+      "schema": { "$ref": "#/entities/GlobalStats" },
+      "description": "Global aggregate statistics document (/stats/global)."
+    },
+    "/posts/{postId}": {
+      "schema": { "$ref": "#/entities/SinglesPost" },
+      "description": "Public Singles Wall stories and category posts."
+    },
+    "/posts/{postId}/reactions/{reactionId}": {
+      "schema": { "$ref": "#/entities/PostReaction" },
+      "description": "Per-user reactions keyed as {userId}_{type}."
+    },
+    "/posts/{postId}/comments/{commentId}": {
+      "schema": { "$ref": "#/entities/PostComment" },
+      "description": "Comments on Singles Wall posts."
+    },
+    "/confessions/{confessionId}": {
+      "schema": { "$ref": "#/entities/AnonymousConfession" },
+      "description": "Public anonymous confessions without author identity."
+    },
+    "/confessions/{confessionId}/reactions/{reactionId}": {
+      "schema": { "$ref": "#/entities/ConfessionReaction" },
+      "description": "Per-user reactions on anonymous confessions keyed as {userId}_{type}."
+    },
+    "/confession_authors/{confessionId}": {
+      "schema": { "$ref": "#/entities/ConfessionAuthor" },
+      "description": "Admin-only author accountability mapping for anonymous confessions."
+    },
+    "/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/ModerationReport" },
+      "description": "Moderation reports submitted by members and reviewed by admins."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminMember" },
+      "description": "Admin role documents readable/writable by verified admins."
+    }
+  }
+}
